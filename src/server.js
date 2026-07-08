@@ -36,18 +36,22 @@ app.post("/Usuario", async(req, res) =>{
 app.put("/Usuario/:id", async (req, res) =>{
     const {id} = req.params; 
     const {email, senha, bio, fotoUrl} = req.body;
-
+try{
     const usuarioAtualizado = await prisma.usuario.update({
     where: {id: Number (id)},
     data: {email, senha, perfil: {upsert: {
         create: {bio, fotoUrl}, 
         update: {bio, fotoUrl}
+            }
         }
-    }
-},
+    },
+
     include: {perfil: true}
-        })
-    res.json(usuarioAtualizado)
+})
+res.json(usuarioAtualizado)
+}catch{error}{
+    res.json({erro: "Não foi possivel atualizar o usuário"})
+    }
 })
 
 app.delete("/Usuario/:id", async(req, res) =>{
@@ -56,6 +60,27 @@ app.delete("/Usuario/:id", async(req, res) =>{
         where: {id: Number(id)}
     })
     res.status(204).send()
+})
+
+app.patch("/Usuario/:id", async (req,res) =>{
+    const {id} = req.params;
+    const {email, senha, bio, fotoUrl} = req.body
+
+    const dadosAtualizados = {
+        email,
+        senha,
+        perfil: (bio || fotoUrl) ? {
+            update: (bio, fotoUrl)
+        } : undefined
+    };
+    Object.keys(dadosAtualizados).forEach(key => dadosAtualizados[key] === undefined && delete dadosAtualizados[key])
+
+    const usuario = await prisma.usuario.update({
+        where: {id: Number(id)},
+        data: dadosAtualizados,
+        include: {perfil: true}
+    })
+    res.json(usuario)
 })
 
 app.listen(PORT, () => {
